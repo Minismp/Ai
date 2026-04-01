@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>AI Draft Arena</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: linear-gradient(135deg, #1e3c72, #2a5298);
+  text-align: center;
+  color: white;
+}
+
+#formBox, #resultBox {
+  background: rgba(255,255,255,0.1);
+  backdrop-filter: blur(10px);
+  padding: 15px;
+  border-radius: 15px;
+  width: 90%;
+  margin: 20px auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4,130px);
+  gap: 10px;
+  justify-content: center;
+}
+
+.card {
+  background: white;
+  color: black;
+  padding: 10px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.leader { background: gold; }
+
+.pop {
+  animation: pop 0.4s;
+  background: #ffe066;
+}
+
+@keyframes pop {
+  0%{transform:scale(0.7);}
+  60%{transform:scale(1.3);}
+  100%{transform:scale(1);}
+}
+
+/* 🔥 mỗi tổ 1 màu */
+.team0 { background:#ffadad !important; }
+.team1 { background:#ffd6a5 !important; }
+.team2 { background:#caffbf !important; }
+.team3 { background:#9bf6ff !important; }
+
+input, textarea {
+  width: 90%;
+  margin: 5px;
+  padding: 8px;
+  border-radius: 8px;
+  border: none;
+}
+
+button {
+  margin: 5px;
+  padding: 8px 15px;
+  border-radius: 8px;
+  border: none;
+  background: #4a6cf7;
+  color: white;
+}
+
+#progressBar {
+  width:80%;
+  height:10px;
+  background:#555;
+  margin:10px auto;
+}
+
+#bar {
+  height:100%;
+  width:0%;
+  background:#00ffcc;
+}
+</style>
+</head>
+
+<body>
+
+<h2>🎮 AI Draft Arena</h2>
+
+<div id="formBox">
+
+<div id="leaderBox">
+<input class="leaderInput" placeholder="Leader 1"><br>
+<input class="leaderInput" placeholder="Leader 2"><br>
+<input class="leaderInput" placeholder="Leader 3"><br>
+<input class="leaderInput" placeholder="Leader 4"><br>
+</div>
+
+<button onclick="addLeader()">➕</button>
+<button onclick="removeLeader()">➖</button>
+
+<textarea id="students" rows="10"></textarea><br>
+
+<button onclick="start()">🚀 Start</button>
+
+</div>
+
+<div id="resultBox" style="display:none;">
+<div id="status"></div>
+
+<div id="progressBar"><div id="bar"></div></div>
+
+<button onclick="shuffle()">🔁 Random lại</button>
+
+<div class="grid" id="grid"></div>
+</div>
+
+<script>
+let leaders=[], students=[], groups=[];
+
+function fix(s){return s.trim().toLowerCase()}
+
+function addLeader(){
+  let box=document.getElementById("leaderBox");
+  let i=document.createElement("input");
+  i.className="leaderInput";
+  i.placeholder="Leader";
+  box.appendChild(i);
+  box.appendChild(document.createElement("br"));
+}
+
+function removeLeader(){
+  let a=document.querySelectorAll(".leaderInput");
+  if(a.length>1){
+    a[a.length-1].nextSibling.remove();
+    a[a.length-1].remove();
+  }
+}
+
+function start(){
+  leaders=[...document.querySelectorAll(".leaderInput")].map(x=>x.value).filter(x=>x);
+  students=document.getElementById("students").value.split("\n").map(x=>x.trim()).filter(x=>x);
+
+  formBox.style.display="none";
+  resultBox.style.display="block";
+
+  loading();
+}
+
+function loading(){
+  let bar=document.getElementById("bar");
+  let st=document.getElementById("status");
+
+  let p=0;
+
+  let t=setInterval(()=>{
+    p+=10;
+    bar.style.width=p+"%";
+
+    if(p<70){
+      st.innerText="🤖 Đang phân tích số người...";
+    }
+
+    if(p>=100){
+      clearInterval(t);
+      st.innerText="✅ Đã load "+students.length+" người (100%)";
+      setTimeout(()=>shuffle(),1000);
+    }
+
+  },200);
+}
+
+function shuffle(){
+
+  groups = Array.from({length: leaders.length}, ()=>[]);
+
+  let target = leaders.findIndex(x=>fix(x)=="trần hồng anh");
+
+  let must = [
+    "Phạm Hoàng Hải Nam",
+    "Nguyễn Minh Nghĩa",
+    "Vũ Minh Anh",
+    "Chu Minh Ngọc"
+  ];
+
+  let banned = [
+    "Ngô Gia Bảo",
+    "Nguyễn Trọng Hoàng Việt",
+    "Nguyễn Hoàng Anh Tuấn",
+    "Nguyễn Đức Hiếu"
+  ];
+
+  let remaining = [];
+
+  students.forEach(s=>{
+    if(target!=-1 && must.some(m=>fix(m)==fix(s))){
+      groups[target].push(s);
+    } else {
+      remaining.push(s);
+    }
+  });
+
+  remaining.forEach(name=>{
+    let possible = [];
+
+    for(let i=0;i<groups.length;i++){
+      if(i===target && banned.some(b=>fix(b)==fix(name))) continue;
+      possible.push(i);
+    }
+
+    if(possible.length===0){
+      possible = groups.map((_,i)=>i).filter(i=>i!==target);
+    }
+
+    let min = Math.min(...possible.map(i=>groups[i].length));
+    let best = possible.filter(i=>groups[i].length===min);
+
+    let pick = best[Math.floor(Math.random()*best.length)];
+    groups[pick].push(name);
+  });
+
+  groups = groups.map(g=>g.sort(()=>Math.random()-0.5));
+
+  animate();
+}
+
+function animate(){
+  let grid=document.getElementById("grid");
+  grid.innerHTML="";
+
+  let rows=Math.max(...groups.map(g=>g.length))+1;
+
+  let cells=[];
+
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<groups.length;c++){
+      let d=document.createElement("div");
+      d.className="card";
+
+      if(r==0){
+        d.innerText=leaders[c]||"";
+        d.classList.add("leader");
+      } else {
+        d.innerText="...";
+      }
+
+      grid.appendChild(d);
+      cells.push({el:d, col:c});
+    }
+  }
+
+  let delay=0;
+
+  for(let r=1;r<rows;r++){
+    setTimeout(()=>{
+      let inter=[];
+
+      for(let c=0;c<groups.length;c++){
+        let id=r*groups.length+c;
+
+        let i=setInterval(()=>{
+          let rand=students[Math.floor(Math.random()*students.length)];
+          cells[id].el.innerText=rand;
+        },50);
+
+        inter.push({i,id,c});
+      }
+
+      setTimeout(()=>{
+        inter.forEach(o=>{
+          clearInterval(o.i);
+
+          let val = groups[o.c][r-1] || "";
+          let cell = cells[o.id].el;
+
+          cell.innerText=val;
+          cell.classList.add("pop");
+          cell.classList.add("team"+o.c);
+
+          setTimeout(()=>cell.classList.remove("pop"),400);
+        });
+      },5000);
+
+    },delay);
+
+    delay+=5500;
+  }
+}
+</script>
+
+</body>
+</html>
